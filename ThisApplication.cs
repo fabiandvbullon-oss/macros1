@@ -1,19 +1,15 @@
-// Revit 2025 · Módulo de aplicación en C#
+// Revit 2025 · Módulo de aplicación EJE en C#
 //
-// Agrega este archivo .cs junto a la clase generada, dentro del proyecto del módulo.
-// En el .csproj del módulo activa <UseWPF>true</UseWPF> dentro de PropertyGroup.
-// Si TargetFramework es net8.0, cámbialo a net8.0-windows para usar WPF.
+// Reemplaza el contenido de ThisApplication.cs con este archivo completo.
+// Conserva ThisApplication.Designer.cs, que contiene la otra parte de la clase.
+// Si agregaste AsignarEjes.cs de la versión anterior al módulo, retíralo.
 //
-// Dentro de ThisApplication agrega este método (o copia la llamada al método
-// de macro que ya tengas y que pueda obtener el UIDocument activo):
+// En EJE.csproj, comprueba que el PropertyGroup tenga estas propiedades:
+// <TargetFramework>net8.0-windows</TargetFramework>
+// <UseWPF>true</UseWPF>
+// Conserva las demás propiedades y referencias que generó Revit.
 //
-// public void AsignarEjes()
-// {
-//     MacroEjes2025.Ejecutar(ActiveUIDocument);
-// }
-//
-// Si tu plantilla entrega el contexto mediante ExternalCommandData, la llamada
-// equivalente es MacroEjes2025.Ejecutar(commandData.Application.ActiveUIDocument).
+// Compila el módulo y ejecuta EJE → AsignarEjes en el Administrador de macros.
 //
 // Para calcular, elige al menos dos ejes rectos en cada una de dos direcciones.
 // La vista previa usa la caja envolvente del elemento en planta. Si no cabe
@@ -31,13 +27,33 @@ using System.Windows.Interop;
 using R = Autodesk.Revit.DB;
 using UI = Autodesk.Revit.UI;
 
-public static class MacroEjes2025
+namespace EJE;
+
+[Autodesk.Revit.Attributes.Transaction(Autodesk.Revit.Attributes.TransactionMode.Manual)]
+[R.Macros.AddInId("CE1FBC39-FE17-4402-A4BF-91460FE0233A")]
+public partial class ThisApplication
+{
+    private void Module_Startup(object? sender, EventArgs e)
+    {
+    }
+
+    private void Module_Shutdown(object? sender, EventArgs e)
+    {
+    }
+
+    public void AsignarEjes()
+    {
+        MacroEjes2025.Ejecutar(ActiveUIDocument, MainWindowHandle);
+    }
+}
+
+internal static class MacroEjes2025
 {
     private const string NombreParametro = "EJES";
     private const double Tolerancia = 0.001; // Pies internos (≈ 0,3 mm).
     private static readonly double SenoParalelo = Math.Sin(Math.PI / 3600); // 0,05°.
 
-    public static void Ejecutar(UI.UIDocument? documentoUi)
+    internal static void Ejecutar(UI.UIDocument? documentoUi, IntPtr ventanaRevit)
     {
         if (documentoUi == null || documentoUi.Document is not R.Document documento ||
             documento.IsFamilyDocument || documento.IsReadOnly)
@@ -58,7 +74,6 @@ public static class MacroEjes2025
             var ejes = new List<Eje>();
             ObtenerEjes(documento, R.Transform.Identity, "Modelo activo", ejes, new HashSet<R.Document>());
             var ventana = new Ventana(categorias, ejes, documentoUi.Selection.GetElementIds());
-            IntPtr ventanaRevit = new UI.UIApplication(documento.Application).MainWindowHandle;
             if (ventanaRevit != IntPtr.Zero)
                 new WindowInteropHelper(ventana).Owner = ventanaRevit;
 
